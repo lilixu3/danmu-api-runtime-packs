@@ -22,8 +22,8 @@ from typing import Any, Iterable
 PACK_REPO = "lilixu3/danmu-api-runtime-packs"
 MANIFEST_SCHEMA = 3
 RUNTIME_PROTOCOL = 2
-EMBEDDED_NODE_MAJOR = 24
-EMBEDDED_NODE_VERSION = "24.19.0"
+EMBEDDED_NODE_MAJOR = 27
+EMBEDDED_NODE_VERSION = "27.0.0-alpha.0.1.1"
 TRUSTED_CORE_LABELS = ("stable", "dev")
 ANDROID_POLICY_FILE = "android-runtime-policy.json"
 _DISALLOWED_INSTALL_SCRIPTS = {"preinstall", "install", "postinstall"}
@@ -95,9 +95,18 @@ def _app_runtime_asset_dir(app_dir: Path) -> Path:
 def _validated_app_runtime_files(app_dir: Path) -> list[tuple[str, Path]]:
     asset_dir = _app_runtime_asset_dir(app_dir)
     files: list[tuple[str, Path]] = []
-    for relative_path in APP_RUNTIME_HOST_FILES:
+    asset_manifest = "app-runtime-assets.json"
+    entries = read_json(asset_dir / asset_manifest)
+    if not isinstance(entries, list) or not all(
+        isinstance(name, str) and re.fullmatch(r"[\w-]+\.(?:js|json|txt)", name)
+        for name in entries
+    ):
+        raise PackBuildError("App Android 运行时宿主文件清单格式无效")
+    if not set(APP_RUNTIME_HOST_FILES).issubset(entries):
+        raise PackBuildError("App Android 运行时清单缺少宿主文件")
+    for relative_path in sorted({asset_manifest, *entries}):
         source = asset_dir / relative_path
-        if not source.is_file():
+        if source.is_symlink() or not source.is_file():
             raise PackBuildError(f"App Android 运行时缺少宿主文件：{source}")
         files.append((relative_path, source))
     return files
@@ -105,7 +114,11 @@ def _validated_app_runtime_files(app_dir: Path) -> list[tuple[str, Path]]:
 
 def build_definition_sha256(app_dir: Path | None = None) -> str:
     digest = hashlib.sha256()
-    script_paths = (Path(__file__), Path(__file__).with_name("android_runtime_smoke.mjs"))
+    script_paths = (
+        Path(__file__),
+        Path(__file__).with_name("android_runtime_smoke.mjs"),
+        Path(__file__).with_name("worker_smoke.mjs"),
+    )
     for path in script_paths:
         digest.update(path.name.encode("utf-8"))
         digest.update(b"\0")
@@ -183,6 +196,7 @@ def collect_core_package_reference_locations(
         if (
             not source.is_file()
             or source.suffix.lower() not in _CORE_SOURCE_SUFFIXES
+            or source.relative_to(core_dir).parts[:2] == ("danmu_api", "tests")
             or ".git" in source.parts
             or "node_modules" in source.parts
         ):
@@ -804,6 +818,24 @@ def apply_android_policy(
         moved_by_owner.setdefault(owner_path, []).append(package_name)
 
     transformed_paths: set[str] = set()
+    ass_package = "node_modules/@dan-uni/dan-any-ext-ass"
+    if ass_package in approved:
+        # The upstream postinstall also fixes ASS timing, positioning and ESM imports.
+        # Apply the reviewed substitutions as data, verified against both file hashes.
+        patch = policy["assCompatibilityPatch"]
+        entry = full_inventory[ass_package]["root"] / "dist/index.js"
+        if sha256_file(entry) != patch["sourceSha256"]:
+            raise PackBuildError("ASS 扩展原始文件与已审核补丁不匹配")
+        source = entry.read_text(encoding="utf-8")
+        for before, after in patch["replacements"]:
+            if source.count(before) != 1:
+                raise PackBuildError("ASS 扩展补丁匹配失败")
+            source = source.replace(before, after)
+        patched = source.encode("utf-8")
+        if sha256_bytes(patched) != patch["resultSha256"]:
+            raise PackBuildError("ASS 扩展补丁结果校验失败")
+        entry.write_bytes(patched)
+        transformed_paths.add(ass_package)
     for owner_path, document in owner_documents.items():
         document["danmuApiAppRuntime"] = {
             "policySchema": policy["schema"],
@@ -954,6 +986,8 @@ def _copy_core_for_smoke(core_dir: Path, target: Path) -> Path:
         raise PackBuildError(f"核心缺少 danmu_api 目录：{source_subdir}")
     target.mkdir(parents=True, exist_ok=True)
     for source in source_subdir.iterdir():
+        if source.name == "tests" and source.is_dir():
+            continue
         destination = target / source.name
         if source.is_dir():
             shutil.copytree(source, destination, symlinks=False)
@@ -1141,10 +1175,7 @@ def run_worker_smoke(
         smoke_core = _copy_core_for_smoke(core_dir, Path(tmp) / "core")
         shutil.copytree(node_modules_dir, smoke_core / "node_modules", symlinks=False)
         smoke_entry = smoke_core / ".danmu-runtime-worker-smoke.mjs"
-        smoke_entry.write_text(
-            "await import('./worker.js');\nprocess.exit(0);\n",
-            encoding="utf-8",
-        )
+        shutil.copy2(Path(__file__).with_name("worker_smoke.mjs"), smoke_entry)
         result = subprocess.run(
             [node_executable, smoke_entry.name],
             cwd=smoke_core,
@@ -1278,6 +1309,11 @@ def validate_runtime_definition(
             label,
             excluded_dependencies,
         )
+        if "@dan-uni/dan-any-ext-ass" in source_dependencies(core_package):
+            patch_script = core_dir / "scripts/patch-ass.js"
+            reviewed_hash = runtime_policy["assCompatibilityPatch"]["corePatchSha256"]
+            if not patch_script.is_file() or sha256_file(patch_script) != reviewed_hash:
+                raise PackBuildError(f"{label}核心的 ASS 兼容补丁已变化，请重新审核")
         core_versions[label] = read_core_version(core_dir)
     return runtime_package, runtime_lock, dependencies, core_versions
 

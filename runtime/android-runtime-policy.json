@@ -1,12 +1,15 @@
 {
   "schema": 1,
   "approvedPackages": {
+    "node_modules/@bokuweb/zstd-wasm": "0.0.27",
     "node_modules/@bufbuild/protobuf": "2.13.0",
     "node_modules/@dan-uni/dan-any": "2.3.9",
+    "node_modules/@dan-uni/dan-any-ext-ass": "2.2.3",
     "node_modules/@noble/hashes": "2.2.0",
     "node_modules/@nodable/entities": "3.0.0",
     "node_modules/agent-base": "7.1.4",
     "node_modules/anynum": "1.0.1",
+    "node_modules/base16384": "1.0.0",
     "node_modules/base64-js": "1.5.1",
     "node_modules/bignumber.js": "9.3.1",
     "node_modules/brotli": "1.3.3",
@@ -52,7 +55,7 @@
       "version": "3.3.3",
       "ownerPath": "node_modules/fetch-blob",
       "ownerVersion": "3.2.0",
-      "reason": "Node >= 16.5 ships native node:stream/web; the fetch-blob fallback branch never runs on the embedded Node 24 runtime"
+      "reason": "Node >= 16.5 ships native node:stream/web; the fetch-blob fallback branch never runs on the embedded Node 27 runtime"
     }
   },
   "excludedCoreDependencies": {
@@ -63,10 +66,10 @@
       ]
     },
     "dotenv": {
-      "reason": "Only the standalone Node server and its test load dotenv; the Android host parses config/.env itself",
+      "reason": "Only the standalone server and the Forward test runner load dotenv outside the core test suite",
       "allowedReferences": [
         "danmu_api/server.js",
-        "danmu_api/worker.test.js"
+        "forward/rex-jsc-check.mjs"
       ]
     },
     "esbuild": {
@@ -79,7 +82,6 @@
     "redis": {
       "reason": "Redis is an Android opt-in dependency installed separately when LOCAL_REDIS_URL is configured",
       "allowedReferences": [
-        "build-forward-widget.js",
         "danmu_api/utils/local-redis-util.js"
       ]
     }
@@ -111,6 +113,21 @@
         "dist/esm-lib/dict/TWVariantsPhrases.js",
         "dist/esm-lib/to/cn.js",
         "dist/esm-lib/to/tw.js",
+        "package.json"
+      ]
+    },
+    "node_modules/@bokuweb/zstd-wasm": {
+      "version": "0.0.27",
+      "files": [
+        "dist/common/errors/index.js",
+        "dist/common/index.node.js",
+        "dist/common/module.js",
+        "dist/common/simple/compress.js",
+        "dist/common/simple/compress_using_dict.js",
+        "dist/common/simple/decompress.js",
+        "dist/common/simple/decompress_using_dict.js",
+        "dist/common/zstd.js",
+        "dist/common/zstd.wasm",
         "package.json"
       ]
     }
@@ -156,9 +173,12 @@
     "readme"
   ],
   "requiredFiles": [
+    "@bokuweb/zstd-wasm/dist/common/zstd.wasm",
+    "@dan-uni/dan-any-ext-ass/dist/index.js",
     "@dan-uni/dan-any/dist/adapters.mjs",
     "@dan-uni/dan-any/dist/core/main/pure.mjs",
     "@dan-uni/dan-any/package.json",
+    "base16384/lib/index.js",
     "base64-js/index.js",
     "base64-js/package.json",
     "brotli/dec/dictionary-data.js",
@@ -182,6 +202,57 @@
     "maxArchiveBytes": 4194304,
     "maxExtractedBytes": 13631488,
     "maxFileCount": 1100,
-    "maxPackageCount": 28
+    "maxPackageCount": 30
+  },
+  "assCompatibilityPatch": {
+    "corePatchSha256": "f7baf444ad43910f4d587e9618d51df752b3858cf8e11e0c184fda780bc9063d",
+    "sourceSha256": "0e24c5794a94cdc10c274ad8538cf64cf72e68809f75cf41dd4a8dcb5c8aff2a",
+    "resultSha256": "f2a1c24a15c91ff9c411e9c64d6a8c053b9030114bcb97d2afcb9ca3a039d73a",
+    "replacements": [
+      [
+        ";var u=",
+        ";import q from \"brotli/decompress.js\";var u="
+      ],
+      [
+        "),q=u(`brotli/decompress.js`),J=",
+        "),J="
+      ],
+      [
+        "import c from\"@bokuweb/zstd-wasm\";",
+        "import*as c from\"@bokuweb/zstd-wasm\";"
+      ],
+      [
+        "e.mode===`Bottom`?n=b.BOTTOM:e.mode===`Top`&&(n=b.TOP)",
+        "n=e.mode===`Bottom`?b.BOTTOM:e.mode===`Top`?b.TOP:b.SCROLL"
+      ],
+      [
+        "fontSizeType:e.fontsize,",
+        "fontSizeType:e.fontsize<=18?0:e.fontsize<=25?1:2,"
+      ],
+      [
+        "return w(r.map(i).filter(e=>!!e))",
+        "return r.map(i).filter(e=>!!e)"
+      ],
+      [
+        "...e.map(e=>V(H(e,t),t))",
+        "...e.map(e=>V(e,t))"
+      ],
+      [
+        "let a=C(e),o=[K(n,r),te(n),U(a,n)]",
+        "let o=[K(n,r),te(n),U(e,n)]"
+      ],
+      [
+        "return t.color=_(g(t.color)),t.outlineColor=t.outlineColor&&_(g(t.outlineColor)),t.backColor=t.backColor&&_(g(t.backColor)),t};async function ae",
+        "return t};async function ae"
+      ],
+      [
+        "F=e=>{let t=(e,t)=>Math.floor(e/t),n=e=>e<10?`0${e}`:String(e),r=Math.floor(e),i=t(r,3600),a=t(r,60)%60,o=r%60,s=Math.floor((e-r)*100);return`${i}:${n(a)}:${n(o)}.${s}`}",
+        "F=seconds=>{const ticks=Math.round(seconds*100),pad=value=>String(value).padStart(2,\"0\");return`${Math.floor(ticks/360000)}:${pad(Math.floor(ticks/6000)%60)}:${pad(Math.floor(ticks/100)%60)}.${pad(ticks%100)}`}"
+      ],
+      [
+        ",await e.export(n),i,",
+        ",i.includeRaw?await e.export(n):null,i,"
+      ]
+    ]
   }
 }

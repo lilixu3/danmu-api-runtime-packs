@@ -28,6 +28,7 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 版本绑定裁剪规则、核心依赖豁免路径、关键文件和体积预算。当前直接依赖如下：
 
 - `@dan-uni/dan-any`
+- `@dan-uni/dan-any-ext-ass`
 - `brotli`
 - `https-proxy-agent`
 - `node-fetch`
@@ -42,7 +43,7 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 
 任一核心新增未覆盖的运行时依赖都会使发布失败。仅用于服务端监听、构建或可选
 缓存的 `chokidar`、`dotenv`、`esbuild` 和 `redis` 不进入 Android 依赖包；这些
-豁免同时绑定允许引用它们的具体源码路径，引用移入 `worker.js` 等 Android 可达路径、
+豁免绑定允许引用它们的具体源码路径。核心测试目录 `danmu_api/tests/` 不参与运行时引用扫描和宿主启动测试。生产代码中的引用移入 `worker.js` 等 Android 可达路径、
 依赖声明消失或白名单路径失效时，构建都会要求人工复核。
 
 ## Android 精简策略
@@ -55,6 +56,7 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 - 在打包副本中把上述依赖移到 `dan-any` 的 `optionalDependencies`，使现有 App
   的本地 ZIP 闭包校验仍可识别该精简包；
 - `opencc-js` 只保留核心实际导入的简繁转换模块、字典和许可证；
+- 对 ASS 扩展 2.2.3 应用核心 1.22.2 的兼容补丁，校验上游补丁、输入和输出的 SHA-256；Zstandard 只保留 Node 入口及对应的 WASM 文件；
 - 删除 source map、类型声明、说明文档和 Pako 重复发行文件。
 
 排除项、核心依赖豁免路径、文件白名单和被裁剪包的核心导入入口都经过审核。包新增、
@@ -73,8 +75,7 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 
 裁剪完成后，构建器会先执行 Dan-any pure/adapters、OpenCC、Brotli、Pako、
 node-fetch 和代理模块的功能 smoke，再分别导入稳定版与开发版真实核心的
-`worker.js`。随后使用 App 当前真实的 `main.js`、`android-server.js` 和
-`worker-proxy.js` 组装临时运行目录，为两个核心各启动一次完整宿主，校验 worker
+`worker.js`。对声明 ASS 扩展的核心，还会检查一条含小数秒时间戳的字幕导出结果。随后按 App 的 `app-runtime-assets.json` 组装临时运行目录，为两个核心各启动一次完整宿主，校验 worker
 线程未回退、`/__health` 内容正确且 `/__shutdown` 能正常退出。私钥只提供给独立的
 签名发布任务，构建任务没有仓库写权限和签名私钥。
 
@@ -86,6 +87,8 @@ Release，内容未变化时只更新签名兼容性清单。新包和清单提�
 
 ## 本地校验
 
+完整构建使用与 App 对齐的 Node.js `27.0.0-alpha.0.1.1`。
+
 ```bash
 python3 -m unittest discover -s tests -v
 python3 scripts/build_runtime_pack.py \
@@ -95,7 +98,7 @@ python3 scripts/build_runtime_pack.py \
   --app-dir /path/to/danmu-api-android \
   --output-dir dist \
   --serial 1 \
-  --node-major 18
+  --node-major 27
 ```
 
 锁文件、策略和构建器不变时，生成的 `dist/node_modules.zip` 字节内容和 SHA-256

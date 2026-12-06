@@ -235,6 +235,11 @@ class RuntimePackBuilderTest(unittest.TestCase):
                 validate_excluded_core_dependency_references(roots, policy),
             )
 
+            test_helper = roots["dev"] / "danmu_api/tests/helpers/context.js"
+            test_helper.parent.mkdir(parents=True)
+            test_helper.write_text("import 'dotenv';")
+            self.assertEqual({"dotenv"}, validate_excluded_core_dependency_references(roots, policy))
+
             worker = roots["dev"] / "danmu_api" / "worker.js"
             worker.write_text("await import('dotenv');\n", encoding="utf-8")
             with self.assertRaisesRegex(PackBuildError, "未经批准.*worker.js"):
@@ -271,13 +276,15 @@ class RuntimePackBuilderTest(unittest.TestCase):
             app_dir = Path(tmp) / "app-repository"
             asset_dir = app_dir / APP_RUNTIME_ASSET_ROOT
             asset_dir.mkdir(parents=True)
-            for relative_path in APP_RUNTIME_HOST_FILES:
+            entries = [*APP_RUNTIME_HOST_FILES, "app-http-routes.js"]
+            (asset_dir / "app-runtime-assets.json").write_text(json.dumps(entries))
+            for relative_path in entries:
                 (asset_dir / relative_path).write_text(
                     f"fixture:{relative_path}\n",
                     encoding="utf-8",
                 )
             original = build_definition_sha256(app_dir)
-            (asset_dir / "android-server.js").write_text(
+            (asset_dir / "app-http-routes.js").write_text(
                 "changed host fixture\n",
                 encoding="utf-8",
             )
@@ -428,7 +435,7 @@ class RuntimePackBuilderTest(unittest.TestCase):
             dependencies = {"opencc-js": "1.4.1"}
             manifest = build_manifest(
                 serial=7,
-                node_major=24,
+                node_major=27,
                 runtime_lock=lock,
                 runtime_policy=policy,
                 dependencies=dependencies,
