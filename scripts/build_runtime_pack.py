@@ -23,7 +23,7 @@ PACK_REPO = "lilixu3/danmu-api-runtime-packs"
 MANIFEST_SCHEMA = 3
 RUNTIME_PROTOCOL = 2
 EMBEDDED_NODE_MAJOR = 27
-EMBEDDED_NODE_VERSION = "27.0.0-alpha.0.1.1"
+EMBEDDED_NODE_VERSION = "27.0.0-alpha.0.4.0"
 TRUSTED_CORE_LABELS = ("stable", "dev")
 ANDROID_POLICY_FILE = "android-runtime-policy.json"
 _DISALLOWED_INSTALL_SCRIPTS = {"preinstall", "install", "postinstall"}
@@ -298,6 +298,16 @@ def validate_reviewed_core_imports(
     core_dirs: dict[str, Path],
     policy: dict[str, Any],
 ) -> None:
+    # Both branches can independently move between the reviewed v2 and v3 APIs.
+    if "danAnyImportsByMajor" in policy:
+        for label, core_dir in core_dirs.items():
+            deps = source_dependencies(read_json(core_dir / "package.json"))
+            major = "3" if "@ani-uni/dan-any" in deps else "2"
+            for name, imports in policy["danAnyImportsByMajor"][major].items():
+                actual = collect_core_package_references(core_dir, name)
+                changed = sorted(actual.symmetric_difference(imports))
+                if changed:
+                    raise PackBuildError(f"{label} 核心的 {name} v{major} 入口变化，请复核：{', '.join(changed)}")
     reviewed_imports = policy["reviewedCoreImports"]
     approved_paths = policy["approvedPackages"]
     all_references: dict[str, set[str]] = {
@@ -819,6 +829,22 @@ def apply_android_policy(
 
     transformed_paths: set[str] = set()
     ass_package = "node_modules/@dan-uni/dan-any-ext-ass"
+    dan_any = "node_modules/@dan-uni/dan-any"
+    if approved.get(dan_any) == "3.4.1":
+        root = full_inventory[dan_any]["root"]
+        document = full_inventory[dan_any]["package"]
+        # Match the App bridge. Both imports must share the ASS plug-in's UniDB.
+        (root / "compat").mkdir()
+        for name in ("adapters", "core/main/pure"):
+            key = "./" + name
+            if key in document["exports"]:
+                raise PackBuildError(f"dan-any 已提供旧版入口：{key}")
+            filename = name.split("/")[-1] + ".mjs"
+            target = "../../dan-any-ext-ass/node_modules/@dan-uni/dan-any/dist/" + name + ".mjs"
+            (root / "compat" / filename).write_text(f"export * from '{target}';\n", encoding="utf-8")
+            document["exports"][key] = "./compat/" + filename
+        (root / "package.json").write_bytes(canonical_json_bytes(document) + b"\n")
+        transformed_paths.add(dan_any)
     if ass_package in approved:
         # The upstream postinstall also fixes ASS timing, positioning and ESM imports.
         # Apply the reviewed substitutions as data, verified against both file hashes.
@@ -1303,9 +1329,18 @@ def validate_runtime_definition(
         core_package = read_json(core_dir / "package.json")
         if not isinstance(core_package, dict):
             raise PackBuildError(f"{label}核心 package.json 格式无效")
+        effective_runtime = runtime_package
+        core_dependencies = source_dependencies(core_package)
+        if "@dan-uni/dan-any-ext-ass" in core_dependencies and "@ani-uni/dan-any" not in core_dependencies:
+            legacy = "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any"
+            if legacy in runtime_policy["approvedPackages"]:
+                # These are the only two reviewed v2 imports, checked above and in worker smoke.
+                effective_runtime = {"dependencies": {
+                    **dependencies, "@dan-uni/dan-any": runtime_policy["approvedPackages"][legacy]
+                }}
         validate_core_coverage(
             core_package,
-            runtime_package,
+            effective_runtime,
             label,
             excluded_dependencies,
         )

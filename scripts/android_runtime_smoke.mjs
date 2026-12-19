@@ -154,3 +154,18 @@ assert.equal(typeof fetch, 'function');
 assert.equal(typeof HttpsProxyAgent, 'function');
 
 console.log('Android runtime feature smoke: OK');
+
+const { adapterCatalog } = await import('@dan-uni/dan-any/adapters/catalog');
+assert.ok(adapterCatalog.some(entry => entry.npmPath === 'adapters/generic/ass'));
+const wasm = await import('@ani-uni/dan-any');
+const js = await import('@dan-uni/dan-any');
+const adapter = await import('@dan-uni/dan-any/adapters/ddplay/json');
+const jsClient = js.createClient();
+jsClient.use(adapter.component);
+for (const client of [await wasm.createClient(), jsClient]) {
+  const parsed = await client.import(
+    JSON.stringify({ count: 1, comments: [{ p: '1,1,16777215,smoke', m: 'test' }] }),
+    'dan_any.adapter.ddplay-json',
+  );
+  assert.equal(parsed.records.length, 1);
+}

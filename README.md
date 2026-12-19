@@ -27,7 +27,8 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 `runtime/android-runtime-policy.json` 则固定经过人工确认的 Android 包集合、
 版本绑定裁剪规则、核心依赖豁免路径、关键文件和体积预算。当前直接依赖如下：
 
-- `@dan-uni/dan-any`
+- `@ani-uni/dan-any` 3.4.1（WASM）
+- `@dan-uni/dan-any` 3.4.1（JS）
 - `@dan-uni/dan-any-ext-ass`
 - `brotli`
 - `https-proxy-agent`
@@ -45,6 +46,20 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 缓存的 `chokidar`、`dotenv`、`esbuild` 和 `redis` 不进入 Android 依赖包；这些
 豁免绑定允许引用它们的具体源码路径。核心测试目录 `danmu_api/tests/` 不参与运行时引用扫描和宿主启动测试。生产代码中的引用移入 `worker.js` 等 Android 可达路径、
 依赖声明消失或白名单路径失效时，构建都会要求人工复核。
+
+## 新旧核心兼容
+
+新版核心可调用 v3 的 WASM 和 JS 实现。旧版核心继续使用 ASS 扩展目录下的
+`@dan-uni/dan-any@2.3.9`。构建器仅为旧核心使用的 `adapters` 与
+`core/main/pure` 两个入口生成转发模块，使其与旧 ASS 扩展共用同一个 UniDB。
+依赖检查会分别核对两个核心的导入路径，拒绝未审核的入口。
+
+支持 v3 的 App 自带相同的双版本布局。旧 App 在识别到核心声明的 v3 依赖后
+可在线安装新版依赖包。旧 App 组合 PR 时可能缺少核心仓库根目录的 `package.json`，
+从而跳过依赖下载，此时请使用支持 v3 的 App 重新组合。
+旧 App 对 v2 的在线修复只检查顶层包版本，离线修复可使用
+[`runtime-dependencies-b6756144fd82`](https://github.com/lilixu3/danmu-api-runtime-packs/releases/tag/runtime-dependencies-b6756144fd82)。
+调试时可分别将 `--stable-core-dir` 和 `--dev-core-dir` 指向新旧核心的本地检出目录。
 
 ## Android 精简策略
 
@@ -75,19 +90,19 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 
 裁剪完成后，构建器会先执行 Dan-any pure/adapters、OpenCC、Brotli、Pako、
 node-fetch 和代理模块的功能 smoke，再分别导入稳定版与开发版真实核心的
-`worker.js`。对声明 ASS 扩展的核心，还会检查一条含小数秒时间戳的字幕导出结果。随后按 App 的 `app-runtime-assets.json` 组装临时运行目录，为两个核心各启动一次完整宿主，校验 worker
+`worker.js`。检查含小数秒的字幕导出，并对 v3 核心分别使用 WASM 和 JS 检查本地 XML 导入与 Bundle 导出。随后按 App 的 `app-runtime-assets.json` 组装临时运行目录，为两个核心各启动一次完整宿主，校验 worker
 线程未回退、`/__health` 内容正确且 `/__shutdown` 能正常退出。私钥只提供给独立的
 签名发布任务，构建任务没有仓库写权限和签名私钥。
 
 工作流每两小时读取两个核心的最新提交 SHA，并把 App Android 宿主文件的内容纳入
 `buildDefinitionSha256`。任一核心 SHA、宿主文件、锁文件、精简策略或构建器发生变化
 都会重新生成精简候选并执行全部测试；只有 ZIP 内容哈希变化时才会创建新的依赖
-Release，内容未变化时只更新签名兼容性清单。新包和清单提交成功后，会删除标题相同的
-旧哈希 Release，因此每组核心版本在仓库中只保留当前有效的一份依赖包。
+Release，内容未变化时只更新签名兼容性清单。新包和清单提交成功后，工作流清理标题相同的
+旧哈希 Release，保留最后一份顶层使用 dan-any v2 的归档供旧设备离线修复。
 
 ## 本地校验
 
-完整构建使用与 App 对齐的 Node.js `27.0.0-alpha.0.1.1`。
+完整构建使用与 App 对齐的 Node.js `27.0.0-alpha.0.4.0`。
 
 ```bash
 python3 -m unittest discover -s tests -v

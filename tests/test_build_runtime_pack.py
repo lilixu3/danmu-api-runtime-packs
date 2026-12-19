@@ -195,6 +195,30 @@ class RuntimePackBuilderTest(unittest.TestCase):
             with self.assertRaisesRegex(PackBuildError, "未经人工确认.*owner/new-entry"):
                 validate_reviewed_core_imports({"stable": stable, "dev": dev}, policy)
 
+    def test_dan_any_imports_are_checked_per_core_major(self):
+        policy = {
+            "approvedPackages": {},
+            "reviewedCoreImports": {},
+            "danAnyImportsByMajor": {
+                "2": {"@dan-uni/dan-any": ["@dan-uni/dan-any/adapters"], "@ani-uni/dan-any": []},
+                "3": {"@dan-uni/dan-any": ["@dan-uni/dan-any/adapters/catalog"],
+                      "@ani-uni/dan-any": ["@ani-uni/dan-any"]},
+            },
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            old, new = Path(tmp) / "old", Path(tmp) / "new"
+            old.mkdir()
+            new.mkdir()
+            (old / "package.json").write_text('{"dependencies":{"@dan-uni/dan-any":"^2.3.9"}}')
+            (new / "package.json").write_text('{"dependencies":{"@ani-uni/dan-any":"^3.4.1"}}')
+            (old / "main.js").write_text("import '@dan-uni/dan-any/adapters';")
+            (new / "main.js").write_text("import '@dan-uni/dan-any/adapters/catalog'; import '@ani-uni/dan-any';")
+            for stable, dev in [(old, new), (new, old), (new, new), (old, old)]:
+                validate_reviewed_core_imports({"stable": stable, "dev": dev}, policy)
+            (old / "main.js").write_text("import '@dan-uni/dan-any/adapters/catalog';")
+            with self.assertRaisesRegex(PackBuildError, "入口变化"):
+                validate_reviewed_core_imports({"stable": old, "dev": new}, policy)
+
     def test_core_import_policy_rejects_stale_reviewed_entrypoint(self):
         policy = self.minimal_android_policy()
         with tempfile.TemporaryDirectory() as tmp:

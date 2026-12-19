@@ -46,7 +46,7 @@ jobs:
       - name: 配置 Node.js 27
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 27.0.0-alpha.0.1.1
+          node-version: 27.0.0-alpha.0.4.0
           check-latest: false
 
       - name: 运行构建器测试
@@ -197,6 +197,8 @@ jobs:
             release_title="稳定版 $stable_version / 开发版 $dev_version"
             release_notes="适用于稳定版核心 $stable_version 和开发版核心 $dev_version 的 Android 运行时依赖。"
           fi
+          dan_any_version="$(jq -er '.dependencies["@dan-uni/dan-any"]' dist/manifest.json)"
+          release_notes="$release_notes 包含 dan-any $dan_any_version 的 JS 和 WASM 实现，保留旧核心的 v2 导入入口。"
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             existing_dir="$(mktemp -d)"
             trap 'rm -rf "$existing_dir"' EXIT
@@ -288,6 +290,10 @@ jobs:
                .tagName' |
             while IFS= read -r obsolete_tag; do
               [[ -n "$obsolete_tag" ]]
+              # 旧 App 按顶层版本校验 v2 依赖，保留最后一份可离线导入的 v2 包。
+              if [[ "$obsolete_tag" == "runtime-dependencies-b6756144fd82" ]]; then
+                continue
+              fi
               echo "删除同版本旧依赖发布：$obsolete_tag"
               gh release delete "$obsolete_tag" \
                 --repo "$GITHUB_REPOSITORY" \

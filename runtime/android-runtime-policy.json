@@ -1,10 +1,12 @@
 {
   "schema": 1,
   "approvedPackages": {
+    "node_modules/@ani-uni/dan-any": "3.4.1",
     "node_modules/@bokuweb/zstd-wasm": "0.0.27",
-    "node_modules/@bufbuild/protobuf": "2.13.0",
-    "node_modules/@dan-uni/dan-any": "2.3.9",
+    "node_modules/@bufbuild/protobuf": "2.17.0",
+    "node_modules/@dan-uni/dan-any": "3.4.1",
     "node_modules/@dan-uni/dan-any-ext-ass": "2.2.3",
+    "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any": "2.3.9",
     "node_modules/@noble/hashes": "2.2.0",
     "node_modules/@nodable/entities": "3.0.0",
     "node_modules/agent-base": "7.1.4",
@@ -35,19 +37,19 @@
   "excludedPackages": {
     "node_modules/@electric-sql/pglite": {
       "version": "0.5.4",
-      "ownerPath": "node_modules/@dan-uni/dan-any",
+      "ownerPath": "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any",
       "ownerVersion": "2.3.9",
       "reason": "Android cores import dan-any core/main/pure and do not use the PGlite implementation"
     },
     "node_modules/@electric-sql/pglite-tools": {
       "version": "0.4.4",
-      "ownerPath": "node_modules/@dan-uni/dan-any",
+      "ownerPath": "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any",
       "ownerVersion": "2.3.9",
       "reason": "Only used by the excluded dan-any PGlite implementation"
     },
     "node_modules/drizzle-orm": {
       "version": "1.0.0-rc.4-de6c356",
-      "ownerPath": "node_modules/@dan-uni/dan-any",
+      "ownerPath": "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any",
       "ownerVersion": "2.3.9",
       "reason": "Only used by the excluded dan-any PGlite implementation"
     },
@@ -87,10 +89,6 @@
     }
   },
   "reviewedCoreImports": {
-    "@dan-uni/dan-any": [
-      "@dan-uni/dan-any/adapters",
-      "@dan-uni/dan-any/core/main/pure"
-    ],
     "opencc-js": [
       "opencc-js/core",
       "opencc-js/dict/STCharacters",
@@ -173,10 +171,19 @@
     "readme"
   ],
   "requiredFiles": [
+    "@ani-uni/dan-any/dist/index.js",
+    "@ani-uni/dan-any/moonbit-dist/full/dan-any-full.gc.wasm",
+    "@ani-uni/dan-any/moonbit-dist/full/dan-any-full.wasm",
     "@bokuweb/zstd-wasm/dist/common/zstd.wasm",
+    "@bufbuild/protobuf/dist/esm/index.js",
     "@dan-uni/dan-any-ext-ass/dist/index.js",
-    "@dan-uni/dan-any/dist/adapters.mjs",
-    "@dan-uni/dan-any/dist/core/main/pure.mjs",
+    "@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any/dist/adapters.mjs",
+    "@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any/dist/core/main/pure.mjs",
+    "@dan-uni/dan-any/compat/adapters.mjs",
+    "@dan-uni/dan-any/compat/pure.mjs",
+    "@dan-uni/dan-any/dist/exports/adapters/catalog/index.js",
+    "@dan-uni/dan-any/dist/exports/adapters/generic/ass/index.js",
+    "@dan-uni/dan-any/dist/index.js",
     "@dan-uni/dan-any/package.json",
     "base16384/lib/index.js",
     "base64-js/index.js",
@@ -199,10 +206,10 @@
     "zod/package.json"
   ],
   "budgets": {
-    "maxArchiveBytes": 4194304,
-    "maxExtractedBytes": 13631488,
-    "maxFileCount": 1100,
-    "maxPackageCount": 30
+    "maxArchiveBytes": 8388608,
+    "maxExtractedBytes": 31457280,
+    "maxFileCount": 1300,
+    "maxPackageCount": 32
   },
   "assCompatibilityPatch": {
     "corePatchSha256": "f7baf444ad43910f4d587e9618d51df752b3858cf8e11e0c184fda780bc9063d",
@@ -254,5 +261,65 @@
         ",i.includeRaw?await e.export(n):null,i,"
       ]
     ]
+  },
+  "danAnyImportsByMajor": {
+    "2": {
+      "@dan-uni/dan-any": [
+        "@dan-uni/dan-any/adapters",
+        "@dan-uni/dan-any/core/main/pure"
+      ],
+      "@ani-uni/dan-any": []
+    },
+    "3": {
+      "@dan-uni/dan-any": [
+        "@dan-uni/dan-any",
+        "@dan-uni/dan-any/adapters/5dm/json",
+        "@dan-uni/dan-any/adapters/aiyifan/json",
+        "@dan-uni/dan-any/adapters/animeko/json",
+        "@dan-uni/dan-any/adapters/animeko/sqlite",
+        "@dan-uni/dan-any/adapters/artplayer/json",
+        "@dan-uni/dan-any/adapters/baha/json",
+        "@dan-uni/dan-any/adapters/bili/json-up",
+        "@dan-uni/dan-any/adapters/bili/pb",
+        "@dan-uni/dan-any/adapters/bili/pb-bstar",
+        "@dan-uni/dan-any/adapters/bili/pb-command",
+        "@dan-uni/dan-any/adapters/bili/xml",
+        "@dan-uni/dan-any/adapters/catalog",
+        "@dan-uni/dan-any/adapters/danuni/v2-json",
+        "@dan-uni/dan-any/adapters/danuni/v2-pb",
+        "@dan-uni/dan-any/adapters/danuni/v3-bundle",
+        "@dan-uni/dan-any/adapters/ddplay/json",
+        "@dan-uni/dan-any/adapters/dplayer/json",
+        "@dan-uni/dan-any/adapters/generic/ass",
+        "@dan-uni/dan-any/adapters/generic/delimited",
+        "@dan-uni/dan-any/adapters/hanjutv/json",
+        "@dan-uni/dan-any/adapters/hongguo/json",
+        "@dan-uni/dan-any/adapters/iqiyi/pb",
+        "@dan-uni/dan-any/adapters/iqiyi/xml",
+        "@dan-uni/dan-any/adapters/lanerc/json",
+        "@dan-uni/dan-any/adapters/leshi/json",
+        "@dan-uni/dan-any/adapters/maiduidui/json",
+        "@dan-uni/dan-any/adapters/mgtv/json",
+        "@dan-uni/dan-any/adapters/migu/json",
+        "@dan-uni/dan-any/adapters/renren/json",
+        "@dan-uni/dan-any/adapters/sohu/json",
+        "@dan-uni/dan-any/adapters/tencent/json",
+        "@dan-uni/dan-any/adapters/tencent/pb",
+        "@dan-uni/dan-any/adapters/tucao/xml",
+        "@dan-uni/dan-any/adapters/vod/json",
+        "@dan-uni/dan-any/adapters/xigua/json",
+        "@dan-uni/dan-any/adapters/xigua/pb",
+        "@dan-uni/dan-any/adapters/youku/json",
+        "@dan-uni/dan-any/gen/dan_any/v3/ad_offset_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@dan-uni/dan-any/plugins/ad-offset",
+        "@dan-uni/dan-any/plugins/weight-formula"
+      ],
+      "@ani-uni/dan-any": [
+        "@ani-uni/dan-any",
+        "@ani-uni/dan-any/gen/dan_any/v3/ad_offset_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js"
+      ]
+    }
   }
 }
