@@ -27,14 +27,15 @@ App 会依次校验清单签名、协议版本、Node.js 主版本、压缩包�
 `runtime/android-runtime-policy.json` 则固定经过人工确认的 Android 包集合、
 版本绑定裁剪规则、核心依赖豁免路径、关键文件和体积预算。当前直接依赖如下：
 
-- `@ani-uni/dan-any` 3.4.1（WASM）
-- `@dan-uni/dan-any` 3.4.1（JS）
+- `@ani-uni/dan-any` 3.4.2（WASM）
+- `@dan-uni/dan-any` 3.4.2（JS）
 - `@dan-uni/dan-any-ext-ass`
 - `brotli`
 - `https-proxy-agent`
 - `node-fetch`
 - `opencc-js`
 - `pako`
+- `undici` 6.29.2（核心动态加载 `Agent`，为原生 fetch 指定连接方式）
 
 发布工作流会同时检查 App 和以下两个核心的 `main` 分支：
 

@@ -86,6 +86,11 @@ const { default: brotliDecompress } = await import('brotli/decompress.js');
 const pako = await import('pako');
 const { default: fetch } = await import('node-fetch');
 const { HttpsProxyAgent } = await import('https-proxy-agent');
+// The core imports the separate undici package for its fetch dispatcher.
+const { Agent } = await import('undici');
+const dispatcher = new Agent();
+assert.equal(typeof dispatcher.dispatch, 'function');
+await dispatcher.close();
 
 for (const exportName of [
   'ArtplayerMetadata',

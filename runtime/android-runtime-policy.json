@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "approvedPackages": {
-    "node_modules/@ani-uni/dan-any": "3.4.1",
+    "node_modules/@ani-uni/dan-any": "3.4.2",
     "node_modules/@bokuweb/zstd-wasm": "0.0.27",
     "node_modules/@bufbuild/protobuf": "2.17.0",
-    "node_modules/@dan-uni/dan-any": "3.4.1",
+    "node_modules/@dan-uni/dan-any": "3.4.2",
     "node_modules/@dan-uni/dan-any-ext-ass": "2.2.3",
     "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any": "2.3.9",
     "node_modules/@noble/hashes": "2.2.0",
@@ -31,6 +31,7 @@
     "node_modules/pako": "2.1.0",
     "node_modules/path-expression-matcher": "1.6.2",
     "node_modules/strnum": "2.4.1",
+    "node_modules/undici": "6.29.2",
     "node_modules/xml-naming": "0.3.0",
     "node_modules/zod": "4.4.3"
   },
@@ -203,13 +204,17 @@
     "opencc-js/dist/esm-lib/to/tw.js",
     "opencc-js/package.json",
     "pako/index.js",
+    "undici/package.json",
+    "undici/index.js",
+    "undici/lib/dispatcher/agent.js",
+    "undici/lib/core/connect.js",
     "zod/package.json"
   ],
   "budgets": {
     "maxArchiveBytes": 8388608,
     "maxExtractedBytes": 31457280,
-    "maxFileCount": 1300,
-    "maxPackageCount": 32
+    "maxFileCount": 1350,
+    "maxPackageCount": 33
   },
   "assCompatibilityPatch": {
     "corePatchSha256": "f7baf444ad43910f4d587e9618d51df752b3858cf8e11e0c184fda780bc9063d",

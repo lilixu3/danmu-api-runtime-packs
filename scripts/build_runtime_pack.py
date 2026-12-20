@@ -830,7 +830,7 @@ def apply_android_policy(
     transformed_paths: set[str] = set()
     ass_package = "node_modules/@dan-uni/dan-any-ext-ass"
     dan_any = "node_modules/@dan-uni/dan-any"
-    if approved.get(dan_any) == "3.4.1":
+    if approved.get(dan_any) in {"3.4.1", "3.4.2"}:
         root = full_inventory[dan_any]["root"]
         document = full_inventory[dan_any]["package"]
         # Match the App bridge. Both imports must share the ASS plug-in's UniDB.
@@ -916,6 +916,12 @@ def apply_android_policy(
                     f"文件排除规则需要重新确认：{package_path}/{relative_path} 不存在"
                 )
             target.unlink()
+
+    if approved.get("node_modules/undici") == "6.29.2":
+        undici = node_modules_dir / "undici"
+        shutil.rmtree(undici / "docs")
+        shutil.rmtree(undici / "scripts")
+        (undici / "lib/llhttp/.gitkeep").unlink()
 
     suffixes = [suffix.lower() for suffix in policy["removedFileSuffixes"]]
     document_prefixes = [prefix.lower() for prefix in policy["removedDocumentPrefixes"]]
