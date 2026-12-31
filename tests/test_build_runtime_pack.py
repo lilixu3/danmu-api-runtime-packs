@@ -295,6 +295,27 @@ class RuntimePackBuilderTest(unittest.TestCase):
             with self.assertRaisesRegex(PackBuildError, "允许引用路径已失效"):
                 validate_excluded_core_dependency_references(roots, policy)
 
+    def test_new_lite_import_is_only_allowed_in_its_reviewed_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            package = "@dan-uni/dan-any"
+            plugin = package + "/lite/plugins/native-downgrade"
+            (root / "package.json").write_text(json.dumps({"dependencies": {"@ani-uni/dan-any": "3.6.8"}}))
+            policy = {
+                "danAnyImportsByMajor": {"3": {package: [package]}},
+                "optionalDanAnyImports": {"runtime.js": [plugin]},
+                "reviewedCoreImports": {},
+                "approvedPackages": {},
+            }
+            source = root / "runtime.js"
+            source.write_text(f"import '{package}';")
+            validate_reviewed_core_imports({"stable": root}, policy)
+            source.write_text(f"import '{package}'; import '{plugin}';")
+            validate_reviewed_core_imports({"stable": root}, policy)
+            (root / "other.js").write_text(f"import '{plugin}';")
+            with self.assertRaises(PackBuildError):
+                validate_reviewed_core_imports({"stable": root}, policy)
+
     def test_app_runtime_sources_are_bound_to_build_definition(self):
         with tempfile.TemporaryDirectory() as tmp:
             app_dir = Path(tmp) / "app-repository"

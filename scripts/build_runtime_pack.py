@@ -23,7 +23,7 @@ PACK_REPO = "lilixu3/danmu-api-runtime-packs"
 MANIFEST_SCHEMA = 3
 RUNTIME_PROTOCOL = 2
 EMBEDDED_NODE_MAJOR = 27
-EMBEDDED_NODE_VERSION = "27.0.0-alpha.0.4.0"
+EMBEDDED_NODE_VERSION = "27.0.0-alpha.0.6.0"
 TRUSTED_CORE_LABELS = ("stable", "dev")
 ANDROID_POLICY_FILE = "android-runtime-policy.json"
 _DISALLOWED_INSTALL_SCRIPTS = {"preinstall", "install", "postinstall"}
@@ -267,7 +267,10 @@ def validate_excluded_core_dependency_references(
         if package_name not in declared_names:
             raise PackBuildError(f"核心已不再声明被豁免依赖：{package_name}")
 
-        allowed_paths = set(allowed_references)
+        optional = set(rule.get("optionalBuildReferences", []))
+        for path in optional:
+            _validate_relative_source_path(path, package_name)
+        allowed_paths = set(allowed_references) | optional
         observed_paths: set[str] = set()
         for label, core_dir in core_dirs.items():
             locations = collect_core_package_reference_locations(core_dir, package_name)
@@ -284,7 +287,7 @@ def validate_excluded_core_dependency_references(
                 )
             observed_paths.update(locations)
 
-        stale_paths = sorted(allowed_paths.difference(observed_paths))
+        stale_paths = sorted(set(allowed_references).difference(observed_paths))
         if stale_paths:
             raise PackBuildError(
                 f"{package_name} 的允许引用路径已失效，请人工评估："
@@ -305,6 +308,16 @@ def validate_reviewed_core_imports(
             major = "3" if "@ani-uni/dan-any" in deps else "2"
             for name, imports in policy["danAnyImportsByMajor"][major].items():
                 actual = collect_core_package_references(core_dir, name)
+                # New build-only UI entries and the Lite downgrade plug-in can
+                # land separately on either branch. Restrict each to its reviewed files.
+                if major == "3":
+                    optional = policy.get("optionalDanAnyImports", {})
+                    locations = collect_core_package_reference_locations(core_dir, name)
+                    for source, specs in locations.items():
+                        unreviewed = specs.difference(imports, optional.get(source, []))
+                        if unreviewed:
+                            raise PackBuildError(f"{label} {source} 新增未审核入口：{sorted(unreviewed)}")
+                    actual = actual.intersection(imports)
                 changed = sorted(actual.symmetric_difference(imports))
                 if changed:
                     raise PackBuildError(f"{label} 核心的 {name} v{major} 入口变化，请复核：{', '.join(changed)}")
@@ -344,7 +357,9 @@ def validate_reviewed_core_imports(
     stale = {
         package_name: sorted(set(imports).difference(all_references[package_name]))
         for package_name, imports in reviewed_imports.items()
-        if set(imports).difference(all_references[package_name])
+        # Retain the reviewed OpenCC subset for older cores. Still reject new imports.
+        if package_name not in policy.get("legacyOnlyImports", [])
+        and set(imports).difference(all_references[package_name])
     }
     if stale:
         details = "; ".join(
@@ -830,7 +845,7 @@ def apply_android_policy(
     transformed_paths: set[str] = set()
     ass_package = "node_modules/@dan-uni/dan-any-ext-ass"
     dan_any = "node_modules/@dan-uni/dan-any"
-    if approved.get(dan_any) in {"3.4.1", "3.4.2"}:
+    if approved.get(dan_any) in {"3.4.1", "3.4.2", "3.6.8"}:
         root = full_inventory[dan_any]["root"]
         document = full_inventory[dan_any]["package"]
         # Match the App bridge. Both imports must share the ASS plug-in's UniDB.
@@ -917,7 +932,7 @@ def apply_android_policy(
                 )
             target.unlink()
 
-    if approved.get("node_modules/undici") == "6.29.2":
+    if approved.get("node_modules/undici") in {"6.29.2", "7.30.5"}:
         undici = node_modules_dir / "undici"
         shutil.rmtree(undici / "docs")
         shutil.rmtree(undici / "scripts")

@@ -75,6 +75,8 @@ defineMethod(Map.prototype, 'getOrInsertComputed', function getOrInsertComputed(
   return value;
 });
 
+const { nativeDowngradeLiteSync } = await import('@dan-uni/dan-any/lite/plugins/native-downgrade');
+assert.equal(typeof nativeDowngradeLiteSync, 'function');
 const adapters = await import('@dan-uni/dan-any/adapters');
 const pureCore = await import('@dan-uni/dan-any/core/main/pure');
 const { ConverterFactory } = await import('opencc-js/core');

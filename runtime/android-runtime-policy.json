@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "approvedPackages": {
-    "node_modules/@ani-uni/dan-any": "3.4.2",
+    "node_modules/@ani-uni/dan-any": "3.6.8",
     "node_modules/@bokuweb/zstd-wasm": "0.0.27",
     "node_modules/@bufbuild/protobuf": "2.17.0",
-    "node_modules/@dan-uni/dan-any": "3.4.2",
+    "node_modules/@dan-uni/dan-any": "3.6.8",
     "node_modules/@dan-uni/dan-any-ext-ass": "2.2.3",
     "node_modules/@dan-uni/dan-any-ext-ass/node_modules/@dan-uni/dan-any": "2.3.9",
     "node_modules/@noble/hashes": "2.2.0",
@@ -31,7 +31,7 @@
     "node_modules/pako": "2.1.0",
     "node_modules/path-expression-matcher": "1.6.2",
     "node_modules/strnum": "2.4.1",
-    "node_modules/undici": "6.29.2",
+    "node_modules/undici": "7.30.5",
     "node_modules/xml-naming": "0.3.0",
     "node_modules/zod": "4.4.3"
   },
@@ -79,16 +79,22 @@
       "reason": "Only build tooling and the standalone compatibility shim use esbuild; Android imports the ESM worker directly",
       "allowedReferences": [
         "build-forward-widget.js",
+        "build-loon-plugin.js",
         "danmu_api/esm-shim.cjs"
+      ],
+      "optionalBuildReferences": [
+        "build-dan-any-web.js"
       ]
     },
     "redis": {
-      "reason": "Redis is an Android opt-in dependency installed separately when LOCAL_REDIS_URL is configured",
+      "reason": "The App installs optional Redis separately. The Loon client implements its own Redis adapter.",
       "allowedReferences": [
-        "danmu_api/utils/local-redis-util.js"
+        "danmu_api/utils/local-redis-util.js",
+        "loon/redis-util.js"
       ]
     }
   },
+  "legacyOnlyImports": ["opencc-js"],
   "reviewedCoreImports": {
     "opencc-js": [
       "opencc-js/core",
@@ -173,8 +179,11 @@
   ],
   "requiredFiles": [
     "@ani-uni/dan-any/dist/index.js",
+    "@ani-uni/dan-any/dist/lite.js",
     "@ani-uni/dan-any/moonbit-dist/full/dan-any-full.gc.wasm",
     "@ani-uni/dan-any/moonbit-dist/full/dan-any-full.wasm",
+    "@ani-uni/dan-any/moonbit-dist/lite/dan-any-lite.gc.wasm",
+    "@ani-uni/dan-any/moonbit-dist/lite/dan-any-lite.wasm",
     "@bokuweb/zstd-wasm/dist/common/zstd.wasm",
     "@bufbuild/protobuf/dist/esm/index.js",
     "@dan-uni/dan-any-ext-ass/dist/index.js",
@@ -184,7 +193,9 @@
     "@dan-uni/dan-any/compat/pure.mjs",
     "@dan-uni/dan-any/dist/exports/adapters/catalog/index.js",
     "@dan-uni/dan-any/dist/exports/adapters/generic/ass/index.js",
+    "@dan-uni/dan-any/dist/exports/lite/plugins/native-downgrade/index.js",
     "@dan-uni/dan-any/dist/index.js",
+    "@dan-uni/dan-any/dist/lite.js",
     "@dan-uni/dan-any/package.json",
     "base16384/lib/index.js",
     "base64-js/index.js",
@@ -204,16 +215,16 @@
     "opencc-js/dist/esm-lib/to/tw.js",
     "opencc-js/package.json",
     "pako/index.js",
-    "undici/package.json",
     "undici/index.js",
-    "undici/lib/dispatcher/agent.js",
     "undici/lib/core/connect.js",
+    "undici/lib/dispatcher/agent.js",
+    "undici/package.json",
     "zod/package.json"
   ],
   "budgets": {
-    "maxArchiveBytes": 8388608,
-    "maxExtractedBytes": 31457280,
-    "maxFileCount": 1350,
+    "maxArchiveBytes": 9437184,
+    "maxExtractedBytes": 33554432,
+    "maxFileCount": 1550,
     "maxPackageCount": 33
   },
   "assCompatibilityPatch": {
@@ -278,53 +289,48 @@
     "3": {
       "@dan-uni/dan-any": [
         "@dan-uni/dan-any",
-        "@dan-uni/dan-any/adapters/5dm/json",
-        "@dan-uni/dan-any/adapters/aiyifan/json",
-        "@dan-uni/dan-any/adapters/animeko/json",
-        "@dan-uni/dan-any/adapters/animeko/sqlite",
-        "@dan-uni/dan-any/adapters/artplayer/json",
-        "@dan-uni/dan-any/adapters/baha/json",
-        "@dan-uni/dan-any/adapters/bili/json-up",
-        "@dan-uni/dan-any/adapters/bili/pb",
-        "@dan-uni/dan-any/adapters/bili/pb-bstar",
-        "@dan-uni/dan-any/adapters/bili/pb-command",
-        "@dan-uni/dan-any/adapters/bili/xml",
         "@dan-uni/dan-any/adapters/catalog",
-        "@dan-uni/dan-any/adapters/danuni/v2-json",
-        "@dan-uni/dan-any/adapters/danuni/v2-pb",
-        "@dan-uni/dan-any/adapters/danuni/v3-bundle",
-        "@dan-uni/dan-any/adapters/ddplay/json",
-        "@dan-uni/dan-any/adapters/dplayer/json",
-        "@dan-uni/dan-any/adapters/generic/ass",
-        "@dan-uni/dan-any/adapters/generic/delimited",
-        "@dan-uni/dan-any/adapters/hanjutv/json",
-        "@dan-uni/dan-any/adapters/hongguo/json",
-        "@dan-uni/dan-any/adapters/iqiyi/pb",
-        "@dan-uni/dan-any/adapters/iqiyi/xml",
-        "@dan-uni/dan-any/adapters/lanerc/json",
-        "@dan-uni/dan-any/adapters/leshi/json",
-        "@dan-uni/dan-any/adapters/maiduidui/json",
-        "@dan-uni/dan-any/adapters/mgtv/json",
-        "@dan-uni/dan-any/adapters/migu/json",
-        "@dan-uni/dan-any/adapters/renren/json",
-        "@dan-uni/dan-any/adapters/sohu/json",
-        "@dan-uni/dan-any/adapters/tencent/json",
-        "@dan-uni/dan-any/adapters/tencent/pb",
-        "@dan-uni/dan-any/adapters/tucao/xml",
-        "@dan-uni/dan-any/adapters/vod/json",
-        "@dan-uni/dan-any/adapters/xigua/json",
-        "@dan-uni/dan-any/adapters/xigua/pb",
-        "@dan-uni/dan-any/adapters/youku/json",
-        "@dan-uni/dan-any/gen/dan_any/v3/ad_offset_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@dan-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
         "@dan-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
-        "@dan-uni/dan-any/plugins/ad-offset",
-        "@dan-uni/dan-any/plugins/weight-formula"
+        "@dan-uni/dan-any/lazy",
+        "@dan-uni/dan-any/lite",
+        "@dan-uni/dan-any/lite/adapters/all",
+        "@dan-uni/dan-any/lite/adapters/ddplay/json",
+        "@dan-uni/dan-any/lite/all",
+        "@dan-uni/dan-any/lite/plugins/curation",
+        "@dan-uni/dan-any/lite/plugins/detaolu",
+        "@dan-uni/dan-any/lite/plugins/script-convert",
+        "@dan-uni/dan-any/lite/plugins/timeline",
+        "@dan-uni/dan-any/lite/plugins/transform",
+        "@dan-uni/dan-any/lite/plugins/watermark",
+        "@dan-uni/dan-any/runtime"
       ],
       "@ani-uni/dan-any": [
         "@ani-uni/dan-any",
-        "@ani-uni/dan-any/gen/dan_any/v3/ad_offset_pb.js",
-        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js"
+        "@ani-uni/dan-any/gen/dan_any/v3/native_downgrade_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/timeline_pb.js",
+        "@ani-uni/dan-any/gen/dan_any/v3/weight_formula_pb.js",
+        "@ani-uni/dan-any/lite/all"
       ]
     }
+  },
+  "optionalDanAnyImports": {
+    "danmu_api/ui/js/dan-any-web/lite-entry.js": [
+      "@dan-uni/dan-any/lite/plugins/analytics",
+      "@dan-uni/dan-any/lite/adapters/danuni/v3-bundle"
+    ],
+    "danmu_api/ui/js/dan-any-web/full-entry.js": [
+      "@ani-uni/dan-any/gen/dan_any/v3/analytics_pb.js"
+    ],
+    "danmu_api/utils/dan-any.js": [
+      "@dan-uni/dan-any/lite/plugins/native-downgrade"
+    ],
+    "danmu_api/utils/dan-any-lite-native-downgrade.js": [
+      "@dan-uni/dan-any/lite/plugins/native-downgrade"
+    ],
+    "loon/dan-any.js": [
+      "@dan-uni/dan-any/lite/plugins/native-downgrade"
+    ]
   }
 }
